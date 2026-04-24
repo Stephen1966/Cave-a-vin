@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cave à Vin">
+<meta name="theme-color" content="#1a0a00">
+<title>Cave à Vin</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a0a00;
+    --parchment: #f5ede0;
+    --cream: #faf6f0;
+    --wine-red: #6b1a2a;
+    --wine-deep: #3d0c18;
+    --gold: #c9a84c;
+    --gold-light: #e8d49a;
+    --blush: #c97d8a;
+    --white-wine: #d4b896;
+    --rose: #d4788a;
+    --sage: #7a8c6e;
+    --muted: #8a7060;
+    --border: rgba(201,168,76,0.25);
+    --shadow: 0 4px 24px rgba(26,10,0,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Jost', sans-serif;
+    background: var(--ink);
+    color: var(--parchment);
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(107,26,42,0.4) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(61,12,24,0.5) 0%, transparent 50%),
+      radial-gradient(ellipse at 60% 40%, rgba(201,168,76,0.06) 0%, transparent 40%);
+    pointer-events: none; z-index: 0;
+  }
+  #app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+  header {
+    padding: 52px 24px 20px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(107,26,42,0.3) 0%, transparent 100%);
+  }
+  .logo-mark { font-size: 28px; margin-bottom: 4px; }
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem; font-weight: 300; letter-spacing: 0.15em;
+    color: var(--gold-light);
+  }
+  header p { font-size: 0.7rem; letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+  nav {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(26,10,0,0.6);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  nav button {
+    flex: 1; padding: 14px 8px; border: none; background: none;
+    color: var(--muted); font-family: 'Jost', sans-serif;
+    font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase;
+    cursor: pointer; transition: all 0.2s; position: relative;
+  }
+  nav button.active { color: var(--gold); }
+  nav button.active::after {
+    content: ''; position: absolute; bottom: 0; left: 20%; right: 20%;
+    height: 1px; background: var(--gold);
+  }
+  nav button:hover { color: var(--gold-light); }
+  .view { display: none; flex: 1; padding: 24px 20px 100px; animation: fadeIn 0.3s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 10px; text-align: center;
+  }
+  .stat-card .num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem; font-weight: 300; color: var(--gold);
+    line-height: 1;
+  }
+  .stat-card .lbl { font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-size: 0.72rem; letter-spacing: 0.1em;
+    cursor: pointer; transition: all 0.2s; font-family: 'Jost', sans-serif;
+  }
+  .chip.active { background: var(--wine-red); border-color: var(--wine-red); color: var(--parchment); }
+  .chip:hover:not(.active) { border-color: var(--gold); color: var(--gold); }
+  .search-wrap { position: relative; margin-bottom: 20px; }
+  .search-wrap input {
+    width: 100%; padding: 12px 16px 12px 40px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--parchment);
+    font-family: 'Jost', sans-serif; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-wrap input:focus { border-color: var(--gold); }
+  .search-wrap .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; pointer-events: none; }
+  .wine-list { display: flex; flex-direction: column; gap: 12px; }
+  .wine-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    display: flex; gap: 14px; align-items: flex-start;
+    cursor: pointer; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .wine-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .wine-card.red::before { background: var(--wine-red); }
+  .wine-card.white::before { background: var(--white-wine); }
+  .wine-card.rosé::before, .wine-card.rose::before { background: var(--rose); }
+  .wine-card.sparkling::before { background: var(--gold); }
+  .wine-card.fortified::before { background: var(--sage); }
+  .wine-card:hover { border-color: rgba(201,168,76,0.5); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .wine-dot {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; margin-top: 2px;
+  }
+  .wine-dot.red { background: rgba(107,26,42,0.4); }
+  .wine-dot.white { background: rgba(212,184,150,0.2); }
+  .wine-dot.rosé, .wine-dot.rose { background: rgba(212,120,138,0.2); }
+  .wine-dot.sparkling { background: rgba(201,168,76,0.2); }
+  .wine-dot.fortified { background: rgba(122,140,110,0.2); }
+  .wine-info { flex: 1; min-width: 0; }
+  .wine-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.05rem; font-weight: 500; color: var(--parchment);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .wine-producer { font-size: 0.75rem; color: var(--gold); margin-top: 1px; }
+  .wine-meta { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+  .wine-meta span {
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .wine-meta span.highlight { color: var(--gold-light); }
+  .wine-qty { flex-shrink: 0; text-align: right; }
+  .wine-qty .bottles {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; font-weight: 300; color: var(--gold); line-height: 1;
+  }
+  .wine-qty .btl-lbl { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.1em; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state p { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 300; }
+  .empty-state small { font-size: 0.75rem; letter-spacing: 0.1em; display: block; margin-top: 8px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(10,4,2,0.85);
+    backdrop-filter: blur(8px); z-index: 300;
+    display: none; align-items: flex-end;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 480px; margin: 0 auto;
+    background: #1f0d07;
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    max-height: 92vh; overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal-handle {
+    width: 36px; height: 4px; background: rgba(255,255,255,0.15);
+    border-radius: 2px; margin: 12px auto 0;
+  }
+  .modal-header {
+    padding: 16px 20px 0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; font-weight: 400; color: var(--gold-light);
+  }
+  .modal-close {
+    background: none; border: none; color: var(--muted);
+    font-size: 1.2rem; cursor: pointer; padding: 4px;
+  }
+  .modal-body { padding: 20px; }
+  .scan-area {
+    border: 1.5px dashed var(--border);
+    border-radius: 12px; overflow: hidden;
+    margin-bottom: 20px; position: relative;
+    background: rgba(0,0,0,0.3);
+  }
+  .scan-placeholder {
+    padding: 40px 20px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .scan-placeholder .cam-icon { font-size: 2.5rem; opacity: 0.4; }
+  .scan-placeholder p { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.05em; }
+  #preview-img { width: 100%; max-height: 220px; object-fit: cover; display: none; }
+  #scan-result-text {
+    font-size: 0.75rem; color: var(--sage); padding: 10px 14px;
+    border-top: 1px solid var(--border); display: none; line-height: 1.5;
+  }
+  .scan-btns { display: flex; gap: 10px; margin-bottom: 20px; }
+  .btn-scan, .btn-secondary {
+    flex: 1; padding: 12px 10px; border-radius: 8px; border: none;
+    font-family: 'Jost', sans-serif; font-size: 0.75rem;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .btn-scan { background: var(--wine-red); color: var(--parchment); }
+  .btn-scan:hover { background: #8b2235; }
+  .btn-scan:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06); color: var(--parchment);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .form-section {
+    font-size: 0.6rem; letter-spacing: 0.25em; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 12px; margin-top: 20px;
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block; font-size: 0.65rem; letter-spacing: 0.15em;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 5px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 10px 12px;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--parchment);
+    font-family: 'Jost', sans-serif; font-size: 0.85rem;
+    outline: none; transition: border-color 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a7060' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  .field select option { background: #1f0d07; color: var(--parchment); }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--gold); }
+  .field input::placeholder, .field textarea::placeholder { color: var(--muted); }
+  .field textarea { resize: none; height: 80px; line-height: 1.5; }
+  .type-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+  .type-btn {
+    padding: 8px 14px; border-radius: 20px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-size: 0.72rem;
+    cursor: pointer; transition: all 0.2s; font-family: 'Jost', sans-serif;
+  }
+  .type-btn.selected { color: var(--parchment); }
+  .type-btn[data-type="Red"].selected { background: var(--wine-red); border-color: var(--wine-red); }
+  .type-btn[data-type="White"].selected { background: #8a7040; border-color: #8a7040; }
+  .type-btn[data-type="Rosé"].selected { background: #a0405a; border-color: #a0405a; }
+  .type-btn[data-type="Sparkling"].selected { background: #7a6030; border-color: #7a6030; }
+  .type-btn[data-type="Fortified"].selected { background: var(--sage); border-color: var(--sage); }
+  .star-rating { display: flex; gap: 6px; }
+  .star { font-size: 1.3rem; cursor: pointer; transition: all 0.15s; color: rgba(201,168,76,0.2); }
+  .star.lit { color: var(--gold); }
+  .btn-save {
+    width: 100%; padding: 15px; border-radius: 8px; border: none;
+    background: linear-gradient(135deg, var(--wine-red), var(--wine-deep));
+    color: var(--parchment); font-family: 'Jost', sans-serif;
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    cursor: pointer; transition: all 0.2s; margin-top: 8px;
+    box-shadow: 0 4px 16px rgba(107,26,42,0.5);
+  }
+  .detail-wine-type {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 20px;
+    font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .detail-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem; font-weight: 400; line-height: 1.2;
+    color: var(--parchment); margin-bottom: 4px;
+  }
+  .detail-producer { color: var(--gold); font-size: 0.9rem; margin-bottom: 20px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .detail-item { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .detail-item .d-label { font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .detail-item .d-value { font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; color: var(--parchment); }
+  .detail-notes { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 20px; }
+  .detail-notes .d-label { font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .detail-notes p { font-size: 0.85rem; color: var(--parchment); line-height: 1.6; }
+  .btn-danger {
+    width: 100%; padding: 13px; border-radius: 8px;
+    border: 1px solid rgba(107,26,42,0.5); background: transparent;
+    color: var(--blush); font-family: 'Jost', sans-serif;
+    font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase;
+    cursor: pointer; transition: all 0.2s; margin-top: 8px;
+  }
+  .settings-section { margin-bottom: 28px; }
+  .settings-section h3 {
+    font-size: 0.6rem; letter-spacing: 0.25em; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 14px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .settings-row .s-label { font-size: 0.82rem; color: var(--parchment); }
+  .settings-row .s-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .settings-row input[type="password"] {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 12px; color: var(--parchment);
+    font-family: 'Jost', sans-serif; font-size: 0.8rem;
+    width: 100%; outline: none;
+  }
+  .btn-sm {
+    padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--parchment);
+    font-family: 'Jost', sans-serif; font-size: 0.72rem;
+    letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s;
+  }
+  .api-status {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.7rem; padding: 4px 10px; border-radius: 10px;
+  }
+  .api-status.ok { background: rgba(122,140,110,0.2); color: var(--sage); }
+  .api-status.none { background: rgba(107,26,42,0.2); color: var(--blush); }
+  .api-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .loading-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); animation: dot 1.2s infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot { 0%,80%,100% { opacity: 0.2; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
+  .toast {
+    position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: var(--wine-deep); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 20px;
+    font-size: 0.8rem; color: var(--parchment);
+    white-space: nowrap; z-index: 999;
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s forwards;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+  @keyframes toastOut { to { opacity: 0; } }
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo-mark">🍷</div>
+    <h1>Cave à Vin</h1>
+    <p>Wine Cellar</p>
+  </header>
+  <nav>
+    <button class="active" onclick="showView('cellar')">Cellar</button>
+    <button onclick="showView('add')">Add Wine</button>
+    <button onclick="showView('settings')">Settings</button>
+  </nav>
+  <div class="view active" id="view-cellar">
+    <div class="stats">
+      <div class="stat-card"><div class="num" id="stat-total">0</div><div class="lbl">Bottles</div></div>
+      <div class="stat-card"><div class="num" id="stat-wines">0</div><div class="lbl">Labels</div></div>
+      <div class="stat-card"><div class="num" id="stat-countries">0</div><div class="lbl">Countries</div></div>
+    </div>
+    <div class="search-wrap">
+      <span class="icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Search producer, region…" oninput="renderCellar()">
+    </div>
+    <div class="filters" id="filter-chips">
+      <button class="chip active" data-filter="All" onclick="setFilter(this)">All</button>
+      <button class="chip" data-filter="Red" onclick="setFilter(this)">🔴 Red</button>
+      <button class="chip" data-filter="White" onclick="setFilter(this)">🟡 White</button>
+      <button class="chip" data-filter="Rosé" onclick="setFilter(this)">🌸 Rosé</button>
+      <button class="chip" data-filter="Sparkling" onclick="setFilter(this)">✨ Sparkling</button>
+      <button class="chip" data-filter="Fortified" onclick="setFilter(this)">🍾 Fortified</button>
+    </div>
+    <div class="wine-list" id="wine-list"></div>
+  </div>
+  <div class="view" id="view-add">
+    <div class="scan-area" id="scan-area">
+      <div class="scan-placeholder" id="scan-placeholder">
+        <div class="cam-icon">📷</div>
+        <p>Photograph the wine label to auto-fill details</p>
+      </div>
+      <img id="preview-img" alt="Label preview">
+      <div id="scan-result-text"></div>
+    </div>
+    <div class="scan-btns">
+      <button class="btn-scan" id="btn-camera" onclick="openCamera()">📷 Scan Label</button>
+      <button class="btn-secondary" onclick="document.getElementById('file-input').click()">📁 Choose Photo</button>
+    </div>
+    <input type="file" id="file-input" accept="image/*" onchange="handleFileSelect(event)">
+    <div class="form-section">Wine Details</div>
+    <div class="field">
+      <label>Type</label>
+      <div class="type-selector">
+        <button class="type-btn selected" data-type="Red" onclick="selectType(this)">🔴 Red</button>
+        <button class="type-btn" data-type="White" onclick="selectType(this)">🟡 White</button>
+        <button class="type-btn" data-type="Rosé" onclick="selectType(this)">🌸 Rosé</button>
+        <button class="type-btn" data-type="Sparkling" onclick="selectType(this)">✨ Sparkling</button>
+        <button class="type-btn" data-type="Fortified" onclick="selectType(this)">🍾 Fortified</button>
+      </div>
+    </div>
+    <div class="field"><label>Wine Name / Label</label><input type="text" id="f-name" placeholder="e.g. Château Margaux"></div>
+    <div class="field"><label>Producer / Winery</label><input type="text" id="f-producer" placeholder="e.g. Château Margaux"></div>
+    <div class="form-row">
+      <div class="field"><label>Vintage Year</label><input type="number" id="f-vintage" placeholder="e.g. 2018" min="1900" max="2030"></div>
+      <div class="field"><label>Bottles</label><input type="number" id="f-qty" placeholder="1" min="1" value="1"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Country</label><input type="text" id="f-country" placeholder="e.g. France"></div>
+      <div class="field"><label>Region</label><input type="text" id="f-region" placeholder="e.g. Bordeaux"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Grape Variety</label><input type="text" id="f-grape" placeholder="e.g. Cabernet Sauvignon"></div>
+      <div class="field"><label>Alcohol %</label><input type="number" id="f-abv" placeholder="13.5" step="0.1" min="0" max="25"></div>
+    </div>
+    <div class="field"><label>Storage Location</label><input type="text" id="f-location" placeholder="e.g. Rack A, Shelf 2"></div>
+    <div class="form-section">Tasting Notes</div>
+    <div class="field">
+      <label>Your Rating</label>
+      <div class="star-rating" id="star-rating">
+        <span class="star" data-val="1" onclick="setRating(1)">★</span>
+        <span class="star" data-val="2" onclick="setRating(2)">★</span>
+        <span class="star" data-val="3" onclick="setRating(3)">★</span>
+        <span class="star" data-val="4" onclick="setRating(4)">★</span>
+        <span class="star" data-val="5" onclick="setRating(5)">★</span>
+      </div>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="f-notes" placeholder="Aromas, flavours, food pairings…"></textarea></div>
+    <button class="btn-save" onclick="saveWine()">Save to Cellar</button>
+    <div style="height:20px"></div>
+  </div>
+  <div class="view" id="view-settings">
+    <div class="settings-section">
+      <h3>Claude API</h3>
+      <div class="settings-row">
+        <div><div class="s-label">API Key</div><div class="s-sub">Required for label scanning</div></div>
+        <div id="api-status-badge" class="api-status none">Not set</div>
+      </div>
+      <div class="settings-row" style="flex-direction:column; align-items:flex-start; gap:10px;">
+        <input type="password" id="api-key-input" placeholder="sk-ant-api03-…" style="width:100%">
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm" onclick="saveApiKey()">Save Key</button>
+          <button class="btn-sm" onclick="clearApiKey()">Clear</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div><div class="s-label">How to get an API key</div><div class="s-sub">Visit console.anthropic.com → Settings → API Keys → Create Key</div></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Cellar Data</h3>
+      <div class="settings-row">
+        <div><div class="s-label">Export Collection</div><div class="s-sub">Download as JSON backup</div></div>
+        <button class="btn-sm" onclick="exportData()">Export</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="s-label">Import Collection</div><div class="s-sub">Restore from JSON backup</div></div>
+        <button class="btn-sm" onclick="document.getElementById('import-input').click()">Import</button>
+        <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
+      <div class="settings-row">
+        <div class="s-label">Total wines</div>
+        <span id="settings-count" style="color:var(--gold); font-family:'Cormorant Garamond',serif; font-size:1.2rem;">0</span>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>About</h3>
+      <div class="settings-row">
+        <div class="s-label" style="color:var(--muted); font-size:0.78rem; line-height:1.6;">
+          Cave à Vin stores all your wine data locally on this device. No account required. Add to your Home Screen from Safari for the best experience.<br><br>
+          Label scanning uses the Claude Vision API — costs pennies per scan.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="detail-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="detail-modal-title">Wine Details</span>
+      <button class="modal-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="detail-modal-body"></div>
+  </div>
+</div>
+<script>
+let wines = JSON.parse(localStorage.getItem('cave_wines') || '[]');
+let currentFilter = 'All';
+let currentRating = 0;
+let selectedType = 'Red';
+let editingId = null;
+let capturedImageBase64 = null;
+const typeEmoji = { Red:'🔴', White:'🟡', 'Rosé':'🌸', Sparkling:'✨', Fortified:'🍾' };
+function save() { localStorage.setItem('cave_wines', JSON.stringify(wines)); }
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach((b,i) => {
+    b.classList.toggle('active', ['cellar','add','settings'][i] === name);
+  });
+  document.getElementById('view-'+name).classList.add('active');
+  if (name === 'cellar') renderCellar();
+  if (name === 'settings') renderSettings();
+  if (name === 'add' && !editingId) resetForm();
+}
+function renderCellar() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = wines.filter(w => {
+    const matchType = currentFilter === 'All' || w.type === currentFilter;
+    const matchQ = !q || [w.name, w.producer, w.country, w.region, w.grape].some(s => s && s.toLowerCase().includes(q));
+    return matchType && matchQ;
+  });
+  const totalBottles = wines.reduce((s,w) => s+(+w.qty||1), 0);
+  const countries = [...new Set(wines.map(w=>w.country).filter(Boolean))].length;
+  document.getElementById('stat-total').textContent = totalBottles;
+  document.getElementById('stat-wines').textContent = wines.length;
+  document.getElementById('stat-countries').textContent = countries;
+  document.getElementById('settings-count').textContent = wines.length;
+  const list = document.getElementById('wine-list');
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🍾</div><p>${wines.length ? 'No wines match your filter' : 'Your cellar is empty'}</p><small>${wines.length ? 'Try a different search' : 'Tap Add Wine to get started'}</small></div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(w => `
+    <div class="wine-card ${(w.type||'red').toLowerCase()}" onclick="openDetail('${w.id}')">
+      <div class="wine-dot ${(w.type||'red').toLowerCase()}">${typeEmoji[w.type]||'🍷'}</div>
+      <div class="wine-info">
+        <div class="wine-name">${w.name || w.producer || 'Unknown Wine'}</div>
+        <div class="wine-producer">${w.producer || ''}</div>
+        <div class="wine-meta">
+          ${w.vintage ? `<span class="highlight">${w.vintage}</span>` : ''}
+          ${w.country ? `<span>${w.country}</span>` : ''}
+          ${w.region ? `<span>${w.region}</span>` : ''}
+          ${w.rating ? `<span>${'★'.repeat(w.rating)}</span>` : ''}
+        </div>
+      </div>
+      <div class="wine-qty"><div class="bottles">${w.qty||1}</div><div class="btl-lbl">btl${(w.qty||1)>1?'s':''}</div></div>
+    </div>
+  `).join('');
+}
+function setFilter(el) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentFilter = el.dataset.filter;
+  renderCellar();
+}
+function resetForm() {
+  editingId = null; capturedImageBase64 = null;
+  ['f-name','f-producer','f-vintage','f-qty','f-country','f-region','f-grape','f-abv','f-location','f-notes']
+    .forEach(id => document.getElementById(id).value = id === 'f-qty' ? '1' : '');
+  setRating(0); selectTypeByValue('Red');
+  document.getElementById('preview-img').style.display = 'none';
+  document.getElementById('scan-placeholder').style.display = 'flex';
+  document.getElementById('scan-result-text').style.display = 'none';
+}
+function selectType(btn) {
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected'); selectedType = btn.dataset.type;
+}
+function selectTypeByValue(val) {
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.toggle('selected', b.dataset.type === val));
+  selectedType = val;
+}
+function setRating(val) {
+  currentRating = val;
+  document.querySelectorAll('.star').forEach(s => s.classList.toggle('lit', +s.dataset.val <= val));
+}
+function openCamera() {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*'; input.capture = 'environment';
+  input.onchange = handleFileSelect; input.click();
+}
+function handleFileSelect(e) {
+  const file = (e.target || e).files?.[0] || e.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    capturedImageBase64 = dataUrl.split(',')[1];
+    const img = document.getElementById('preview-img');
+    img.src = dataUrl; img.style.display = 'block';
+    document.getElementById('scan-placeholder').style.display = 'none';
+    scanWithClaude(capturedImageBase64);
+  };
+  reader.readAsDataURL(file);
+}
+async function scanWithClaude(base64) {
+  const key = localStorage.getItem('claude_api_key');
+  if (!key) { showToast('Add your API key in Settings first'); return; }
+  const resultDiv = document.getElementById('scan-result-text');
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = `<span>Reading label… </span><span class="loading-dots"><span></span><span></span><span></span></span>`;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-4-5',
+        max_tokens: 600,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+            { type: 'text', text: `You are a wine expert reading a wine bottle label. Extract all available information and return ONLY a JSON object with these fields (use null if not visible):\n{\n  "name": "wine label name",\n  "producer": "producer or château name",\n  "type": "Red|White|Rosé|Sparkling|Fortified",\n  "vintage": "year as string",\n  "country": "country of origin",\n  "region": "wine region or appellation",\n  "grape": "grape variety or blend",\n  "abv": "alcohol percentage as number without % sign"\n}\nReturn ONLY the JSON, no explanation.` }
+          ]
+        }]
+      })
+    });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error?.message || 'API error'); }
+    const data = await res.json();
+    const text = data.content[0]?.text || '';
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    if (parsed.name) document.getElementById('f-name').value = parsed.name;
+    if (parsed.producer) document.getElementById('f-producer').value = parsed.producer;
+    if (parsed.vintage) document.getElementById('f-vintage').value = parsed.vintage;
+    if (parsed.country) document.getElementById('f-country').value = parsed.country;
+    if (parsed.region) document.getElementById('f-region').value = parsed.region;
+    if (parsed.grape) document.getElementById('f-grape').value = parsed.grape;
+    if (parsed.abv) document.getElementById('f-abv').value = parsed.abv;
+    if (parsed.type && typeEmoji[parsed.type]) selectTypeByValue(parsed.type);
+    resultDiv.innerHTML = `✓ Label read successfully — review and adjust details below`;
+    resultDiv.style.color = 'var(--sage)';
+  } catch(err) {
+    resultDiv.innerHTML = `⚠ ${err.message || 'Could not read label — please fill in manually'}`;
+    resultDiv.style.color = 'var(--blush)';
+  }
+}
+function saveWine() {
+  const name = document.getElementById('f-name').value.trim();
+  const producer = document.getElementById('f-producer').value.trim();
+  if (!name && !producer) { showToast('Please add a name or producer'); return; }
+  const wine = {
+    id: editingId || Date.now().toString(),
+    type: selectedType, name, producer,
+    vintage: document.getElementById('f-vintage').value,
+    qty: +document.getElementById('f-qty').value || 1,
+    country: document.getElementById('f-country').value.trim(),
+    region: document.getElementById('f-region').value.trim(),
+    grape: document.getElementById('f-grape').value.trim(),
+    abv: document.getElementById('f-abv').value,
+    location: document.getElementById('f-location').value.trim(),
+    notes: document.getElementById('f-notes').value.trim(),
+    rating: currentRating,
+    added: new Date().toISOString()
+  };
+  if (editingId) { const i = wines.findIndex(w => w.id === editingId); if (i > -1) wines[i] = wine; }
+  else wines.unshift(wine);
+  save(); showToast(editingId ? 'Wine updated ✓' : 'Added to cellar ✓');
+  editingId = null; showView('cellar');
+}
+function openDetail(id) {
+  const w = wines.find(x => x.id === id); if (!w) return;
+  const typeColor = { Red:'rgba(107,26,42,0.4)', White:'rgba(212,184,150,0.2)', 'Rosé':'rgba(212,120,138,0.2)', Sparkling:'rgba(201,168,76,0.2)', Fortified:'rgba(122,140,110,0.2)' };
+  document.getElementById('detail-modal-title').textContent = '';
+  document.getElementById('detail-modal-body').innerHTML = `
+    <div class="detail-wine-type" style="background:${typeColor[w.type]||'rgba(107,26,42,0.4)'}; color:var(--gold-light);">${typeEmoji[w.type]||'🍷'} ${w.type||'Wine'}</div>
+    <div class="detail-name">${w.name || w.producer || 'Unknown Wine'}</div>
+    <div class="detail-producer">${w.producer || ''}</div>
+    <div class="detail-grid">
+      ${w.vintage ? `<div class="detail-item"><div class="d-label">Vintage</div><div class="d-value">${w.vintage}</div></div>` : ''}
+      <div class="detail-item"><div class="d-label">Bottles</div><div class="d-value">${w.qty||1}</div></div>
+      ${w.country ? `<div class="detail-item"><div class="d-label">Country</div><div class="d-value">${w.country}</div></div>` : ''}
+      ${w.region ? `<div class="detail-item"><div class="d-label">Region</div><div class="d-value">${w.region}</div></div>` : ''}
+      ${w.grape ? `<div class="detail-item" style="grid-column:span 2"><div class="d-label">Grape</div><div class="d-value">${w.grape}</div></div>` : ''}
+      ${w.abv ? `<div class="detail-item"><div class="d-label">Alcohol</div><div class="d-value">${w.abv}%</div></div>` : ''}
+      ${w.location ? `<div class="detail-item"><div class="d-label">Location</div><div class="d-value">${w.location}</div></div>` : ''}
+      ${w.rating ? `<div class="detail-item" style="grid-column:span 2"><div class="d-label">Rating</div><div class="d-value">${'★'.repeat(w.rating)}${'☆'.repeat(5-w.rating)}</div></div>` : ''}
+    </div>
+    ${w.notes ? `<div class="detail-notes"><div class="d-label">Tasting Notes</div><p>${w.notes}</p></div>` : ''}
+    <button class="btn-sm" style="width:100%;margin-bottom:8px" onclick="editWine('${w.id}')">✏ Edit</button>
+    <button class="btn-danger" onclick="deleteWine('${w.id}')">Remove from Cellar</button>
+    <div style="height:12px"></div>
+  `;
+  document.getElementById('detail-modal').classList.add('open');
+}
+function closeDetail() { document.getElementById('detail-modal').classList.remove('open'); }
+function editWine(id) {
+  closeDetail(); const w = wines.find(x => x.id === id); if (!w) return;
+  editingId = id; showView('add');
+  setTimeout(() => {
+    document.getElementById('f-name').value = w.name||'';
+    document.getElementById('f-producer').value = w.producer||'';
+    document.getElementById('f-vintage').value = w.vintage||'';
+    document.getElementById('f-qty').value = w.qty||1;
+    document.getElementById('f-country').value = w.country||'';
+    document.getElementById('f-region').value = w.region||'';
+    document.getElementById('f-grape').value = w.grape||'';
+    document.getElementById('f-abv').value = w.abv||'';
+    document.getElementById('f-location').value = w.location||'';
+    document.getElementById('f-notes').value = w.notes||'';
+    setRating(w.rating||0); selectTypeByValue(w.type||'Red');
+  }, 50);
+}
+function deleteWine(id) {
+  if (!confirm('Remove this wine from your cellar?')) return;
+  wines = wines.filter(w => w.id !== id);
+  save(); closeDetail(); renderCellar(); showToast('Wine removed');
+}
+function renderSettings() {
+  const key = localStorage.getItem('claude_api_key');
+  const badge = document.getElementById('api-status-badge');
+  const input = document.getElementById('api-key-input');
+  if (key) { badge.textContent = 'Connected'; badge.className = 'api-status ok'; input.placeholder = '••••••••••••••••'; }
+  else { badge.textContent = 'Not set'; badge.className = 'api-status none'; input.placeholder = 'sk-ant-api03-…'; }
+  document.getElementById('settings-count').textContent = wines.length;
+}
+function saveApiKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val) { showToast('Please enter an API key'); return; }
+  localStorage.setItem('claude_api_key', val);
+  document.getElementById('api-key-input').value = '';
+  renderSettings(); showToast('API key saved ✓');
+}
+function clearApiKey() {
+  localStorage.removeItem('claude_api_key');
+  document.getElementById('api-key-input').value = '';
+  renderSettings(); showToast('API key removed');
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(wines, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `cave-a-vin-${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data)) throw new Error('Invalid format');
+      wines = data; save(); renderSettings(); showToast(`Imported ${data.length} wines ✓`);
+    } catch { showToast('Invalid file format'); }
+  };
+  reader.readAsText(file); e.target.value = '';
+}
+function showToast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2600);
+}
+document.getElementById('detail-modal').addEventListener('click', function(e) { if (e.target === this) closeDetail(); });
+renderCellar();
+</script>
+</body>
+</html>
